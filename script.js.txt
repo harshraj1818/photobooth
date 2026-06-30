@@ -1,0 +1,355 @@
+
+// Page Navigation
+let currentPage = 'landing';
+let isAuthenticated = false;
+let currentRoom = null;
+let localStream = null;
+let remoteStream = null;
+let peerConnection = null;
+let selectedLayout = 'side-by-side';
+let selectedFilter = 'none';
+let timerDuration = 3;
+
+// WebRTC Configuration
+const configuration = {
+    iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+};
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    setupEventListeners();
+    checkAuthentication();
+});
+
+// Event Listeners
+function setupEventListeners() {
+    // Social Auth Buttons
+    document.querySelectorAll('.social-btn').forEach(btn => {
+        btn.addEventListener('click', handleSocialAuth);
+    });
+
+    // Email Form
+    document.querySelector('.email-auth').addEventListener('submit', handleEmailAuth);
+
+    // Layout Options
+    document.querySelectorAll('.layout-option').forEach(option => {
+        option.addEventListener('click', selectLayout);
+    });
+
+    // Filter Options
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', selectFilter);
+    });
+
+    // Timer Options
+    document.querySelectorAll('.timer-btn').forEach(btn => {
+        btn.addEventListener('click', selectTimer);
+    });
+}
+
+// Authentication
+function showAuth() {
+    showPage('authPage');
+}
+
+function handleSocialAuth(e) {
+    const provider = e.currentTarget.classList[1];
+    console.log(`Authenticating with ${provider}`);
+    // Simulate authentication
+    setTimeout(() => {
+        isAuthenticated = true;
+        showDashboard();
+    }, 1000);
+}
+
+function handleEmailAuth(e) {
+    e.preventDefault();
+    // Simulate authentication
+    isAuthenticated = true;
+    showDashboard();
+}
+
+function checkAuthentication() {
+    if (isAuthenticated) {
+        showDashboard();
+    }
+}
+
+// Page Management
+function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+    });
+    document.getElementById(pageId).classList.add('active');
+    currentPage = pageId;
+}
+
+function showDashboard() {
+    showPage('dashboardPage');
+}
+
+// Room Management
+function createRoom() {
+    const roomCode = generateRoomCode();
+    currentRoom = roomCode;
+    startPhotobooth();
+}
+
+function joinRoom() {
+    const roomCode = prompt('Enter room code:');
+    if (roomCode) {
+        currentRoom = roomCode;
+        startPhotobooth();
+    }
+}
+
+function generateRoomCode() {
+    return Math.random().toString(36).substr(2, 9).toUpperCase();
+}
+
+// Photobooth
+async function startPhotobooth() {
+    showPage('photoboothPage');
+    await initializeMedia();
+    // In production, establish WebRTC connection here
+}
+
+async function initializeMedia() {
+    try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 1280, height: 720 },
+            audio: true
+        });
+        
+        const localVideo = document.getElementById('localVideo');
+        localVideo.srcObject = localStream;
+        
+        // Simulate remote user (in production, this would be the peer's stream)
+        const remoteVideo = document.getElementById('remoteVideo');
+        remoteVideo.src = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+        remoteVideo.muted = true;
+    } catch (error) {
+        console.error('Error accessing media devices:', error);
+        alert('Please allow camera and microphone access');
+    }
+}
+
+// Camera Controls
+function toggleMic() {
+    if (localStream) {
+        const audioTrack = localStream.getAudioTracks()[0];
+        audioTrack.enabled = !audioTrack.enabled;
+        event.currentTarget.classList.toggle('muted');
+    }
+}
+
+function toggleCamera() {
+    if (localStream) {
+        const videoTrack = localStream.getVideoTracks()[0];
+        videoTrack.enabled = !videoTrack.enabled;
+        event.currentTarget.classList.toggle('disabled');
+    }
+}
+
+function switchCamera() {
+    // Switch between front and back camera on mobile
+    if (localStream) {
+        const videoTrack = localStream.getVideoTracks()[0];
+        const constraints = videoTrack.getConstraints();
+        constraints.facingMode = constraints.facingMode === 'user' ? 'environment' : 'user';
+        videoTrack.applyConstraints(constraints);
+    }
+}
+
+function endSession() {
+    if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+    }
+    if (peerConnection) {
+        peerConnection.close();
+    }
+    showDashboard();
+}
+
+// Photo Capture
+function startCapture() {
+    const countdown = document.getElementById('countdownOverlay');
+    countdown.classList.add('active');
+    let count = timerDuration;
+    
+    const countdownNumber = countdown.querySelector('.countdown-number');
+    countdownNumber.textContent = count;
+    
+    const timer = setInterval(() => {
+        count--;
+        if (count > 0) {
+            countdownNumber.textContent = count;
+        } else {
+            clearInterval(timer);
+            countdown.classList.remove('active');
+            capturePhoto();
+        }
+    }, 1000);
+}
+
+function capturePhoto() {
+    // Create canvas to capture the photo
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    
+    // Set canvas size based on layout
+    if (selectedLayout === 'side-by-side') {
+        canvas.width = 1280;
+        canvas.height = 720;
+        ctx.drawImage(localVideo, 0, 0, 640, 720);
+        ctx.drawImage(remoteVideo, 640, 0, 640, 720);
+    } else {
+        canvas.width = 720;
+        canvas.height = 1280;
+        ctx.drawImage(localVideo, 0, 0, 720, 640);
+        ctx.drawImage(remoteVideo, 0, 640, 720, 640);
+    }
+    
+    // Apply filter
+    applyFilter(ctx, canvas.width, canvas.height);
+    
+    // Show preview
+    const preview = document.getElementById('photoPreview');
+    const previewImg = document.getElementById('previewImage');
+    previewImg.src = canvas.toDataURL('image/png');
+    preview.classList.add('active');
+}
+
+function applyFilter(ctx, width, height) {
+    const imageData = ctx.getImageData(0, 0, width, height);
+    const data = imageData.data;
+    
+    switch (selectedFilter) {
+        case 'bw':
+            for (let i = 0; i < data.length; i += 4) {
+                const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                data[i] = gray;
+                data[i + 1] = gray;
+                data[i + 2] = gray;
+            }
+            break;
+        case 'vintage':
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = data[i] * 0.9;
+                data[i + 1] = data[i + 1] * 0.8;
+                data[i + 2] = data[i + 2] * 0.5;
+            }
+            break;
+        // Add more filters as needed
+    }
+    
+    ctx.putImageData(imageData, 0, 0);
+}
+
+function retakePhoto() {
+    document.getElementById('photoPreview').classList.remove('active');
+}
+
+function savePhoto() {
+    const previewImg = document.getElementById('previewImage');
+    
+    // Download photo
+    const link = document.createElement('a');
+    link.download = `LoveLens_${new Date().getTime()}.png`;
+    link.href = previewImg.src;
+    link.click();
+    
+    // Close preview
+    document.getElementById('photoPreview').classList.remove('active');
+    
+    // In production, also save to cloud storage
+    console.log('Photo saved!');
+}
+
+// Layout Selection
+function selectLayout(e) {
+    document.querySelectorAll('.layout-option').forEach(opt => {
+        opt.classList.remove('active');
+    });
+    e.currentTarget.classList.add('active');
+    selectedLayout = e.currentTarget.dataset.layout;
+}
+
+// Filter Selection
+function selectFilter(e) {
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    e.currentTarget.classList.add('active');
+    selectedFilter = e.currentTarget.dataset.filter;
+}
+
+// Timer Selection
+function selectTimer(e) {
+    document.querySelectorAll('.timer-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    e.currentTarget.classList.add('active');
+    timerDuration = parseInt(e.currentTarget.dataset.timer);
+}
+
+// Gallery
+function viewGallery() {
+    showPage('galleryPage');
+}
+
+// Theme Toggle
+function toggleTheme() {
+    document.body.classList.toggle('light-mode');
+    const icon = event.currentTarget.querySelector('i');
+    icon.classList.toggle('fa-moon');
+    icon.classList.toggle('fa-sun');
+}
+
+// Utility Functions
+function toggleAuthMode() {
+    // Toggle between sign in and sign up
+    const authFooter = document.querySelector('.auth-footer');
+    const isSignUp = authFooter.textContent.includes('Sign up');
+    
+    if (isSignUp) {
+        authFooter.innerHTML = 'Already have an account? <a href="#" onclick="toggleAuthMode()">Sign in</a>';
+        document.querySelector('.auth-card h2').textContent = 'Create Account';
+    } else {
+        authFooter.innerHTML = 'Don\'t have an account? <a href="#" onclick="toggleAuthMode()">Sign up</a>';
+        document.querySelector('.auth-card h2').textContent = 'Welcome to LoveLens';
+    }
+}
+
+// Simulate WebRTC Connection (Production would use actual signaling)
+async function establishConnection() {
+    peerConnection = new RTCPeerConnection(configuration);
+    
+    // Add local stream tracks
+    localStream.getTracks().forEach(track => {
+        peerConnection.addTrack(track, localStream);
+    });
+    
+    // Handle remote stream
+    peerConnection.ontrack = (event) => {
+        const remoteVideo = document.getElementById('remoteVideo');
+        remoteVideo.srcObject = event.streams[0];
+    };
+    
+    // In production: implement actual signaling server connection
+}
+
+// Handle page visibility for auto-pause
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && localStream) {
+        localStream.getVideoTracks().forEach(track => track.enabled = false);
+    } else if (!document.hidden && localStream) {
+        localStream.getVideoTracks().forEach(track => track.enabled = true);
+    }
+});

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoveLens - Virtual Photobooth for Couples</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Landing Page -->
+    <div id="landingPage" class="page active">
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="logo">
+                    <i class="fas fa-heart"></i>
+                    <span>LoveLens</span>
+                </div>
+                <button class="btn-auth" onclick="showAuth()">Get Started</button>
+            </div>
+        </nav>
+
+        <section class="hero">
+            <div class="hero-content">
+                <h1>Distance means nothing when someone means everything</h1>
+                <p>Create beautiful photobooth memories together, no matter where you are</p>
+                <button class="btn-primary" onclick="showAuth()">
+                    <i class="fas fa-camera"></i>
+                    Start Your Journey
+                </button>
+            </div>
+            <div class="hero-visual">
+                <div class="floating-hearts">
+                    <i class="fas fa-heart"></i>
+                    <i class="fas fa-heart"></i>
+                    <i class="fas fa-heart"></i>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Authentication Page -->
+    <div id="authPage" class="page">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2>Welcome to LoveLens</h2>
+                <p>Sign in to start creating memories</p>
+                
+                <div class="social-auth">
+                    <button class="social-btn google">
+                        <i class="fab fa-google"></i>
+                        Continue with Google
+                    </button>
+                    <button class="social-btn facebook">
+                        <i class="fab fa-facebook"></i>
+                        Continue with Facebook
+                    </button>
+                    <button class="social-btn instagram">
+                        <i class="fab fa-instagram"></i>
+                        Continue with Instagram
+                    </button>
+                    <button class="social-btn twitter">
+                        <i class="fab fa-x-twitter"></i>
+                        Continue with X
+                    </button>
+                </div>
+
+                <div class="divider">
+                    <span>or</span>
+                </div>
+
+                <form class="email-auth">
+                    <input type="email" placeholder="Email address" required>
+                    <input type="password" placeholder="Password" required>
+                    <button type="submit" class="btn-primary">Sign In</button>
+                </form>
+                
+                <p class="auth-footer">
+                    Don't have an account? <a href="#" onclick="toggleAuthMode()">Sign up</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="dashboardPage" class="page">
+        <div class="dashboard-header">
+            <div class="user-info">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=user1" alt="Profile">
+                <span>Welcome, Harsh</span>
+            </div>
+            <button class="btn-icon" onclick="toggleTheme()">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+
+        <div class="dashboard-content">
+            <div class="room-options">
+                <h2>Start a Photo Session</h2>
+                <div class="option-cards">
+                    <div class="option-card" onclick="createRoom()">
+                        <i class="fas fa-plus-circle"></i>
+                        <h3>Create Room</h3>
+                        <p>Start a new photobooth session</p>
+                    </div>
+                    <div class="option-card" onclick="joinRoom()">
+                        <i class="fas fa-door-open"></i>
+                        <h3>Join Room</h3>
+                        <p>Enter with a room code</p>
+                    </div>
+                    <div class="option-card" onclick="viewGallery()">
+                        <i class="fas fa-images"></i>
+                        <h3>Our Memories</h3>
+                        <p>View your photo gallery</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Photobooth Page -->
+    <div id="photoboothPage" class="page">
+        <div class="photobooth-container">
+            <div class="video-area">
+                <div class="video-wrapper">
+                    <video id="localVideo" autoplay muted></video>
+                    <video id="remoteVideo" autoplay></video>
+                    <div class="connection-status">
+                        <i class="fas fa-wifi"></i>
+                        <span>Excellent</span>
+                    </div>
+                </div>
+                
+                <div class="controls-bar">
+                    <button class="control-btn" onclick="toggleMic()">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <button class="control-btn" onclick="toggleCamera()">
+                        <i class="fas fa-video"></i>
+                    </button>
+                    <button class="control-btn capture-btn" onclick="startCapture()">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                    <button class="control-btn" onclick="switchCamera()">
+                        <i class="fas fa-camera-rotate"></i>
+                    </button>
+                    <button class="control-btn" onclick="endSession()">
+                        <i class="fas fa-phone-slash"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Layouts</h3>
+                    <div class="layout-grid">
+                        <div class="layout-option active" data-layout="side-by-side">
+                            <div class="layout-preview"></div>
+                            <span>Side by Side</span>
+                        </div>
+                        <div class="layout-option" data-layout="vertical">
+                            <div class="layout-preview"></div>
+                            <span>Vertical</span>
+                        </div>
+                        <div class="layout-option" data-layout="polaroid">
+                            <div class="layout-preview"></div>
+                            <span>Polaroid</span>
+                        </div>
+                        <div class="layout-option" data-layout="filmstrip">
+                            <div class="layout-preview"></div>
+                            <span>Film Strip</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>Filters</h3>
+                    <div class="filter-scroll">
+                        <button class="filter-btn active" data-filter="none">Original</button>
+                        <button class="filter-btn" data-filter="vintage">Vintage</button>
+                        <button class="filter-btn" data-filter="bw">B&W</button>
+                        <button class="filter-btn" data-filter="retro">Retro</button>
+                        <button class="filter-btn" data-filter="dreamy">Dreamy</button>
+                        <button class="filter-btn" data-filter="pastel">Pastel</button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>Timer</h3>
+                    <div class="timer-options">
+                        <button class="timer-btn active" data-timer="3">3s</button>
+                        <button class="timer-btn" data-timer="5">5s</button>
+                        <button class="timer-btn" data-timer="10">10s</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Countdown Overlay -->
+        <div id="countdownOverlay" class="countdown-overlay">
+            <div class="countdown-number">3</div>
+            <div class="countdown-hearts">
+                <i class="fas fa-heart"></i>
+                <i class="fas fa-heart"></i>
+                <i class="fas fa-heart"></i>
+            </div>
+        </div>
+
+        <!-- Photo Preview -->
+        <div id="photoPreview" class="photo-preview">
+            <div class="preview-container">
+                <img id="previewImage" src="" alt="Preview">
+                <div class="preview-actions">
+                    <button class="btn-secondary" onclick="retakePhoto()">
+                        <i class="fas fa-redo"></i> Retake
+                    </button>
+                    <button class="btn-primary" onclick="savePhoto()">
+                        <i class="fas fa-heart"></i> Save Memory
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gallery Page -->
+    <div id="galleryPage" class="page">
+        <div class="gallery-header">
+            <button class="btn-back" onclick="showDashboard()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h2>Our Memories</h2>
+            <div class="gallery-stats">
+                <span><i class="fas fa-image"></i> 42 Photos</span>
+                <span><i class="fas fa-heart"></i> Since Jan 2024</span>
+            </div>
+        </div>
+
+        <div class="gallery-grid">
+            <div class="memory-card">
+                <img src="https://picsum.photos/400/600?random=1" alt="Memory">
+                <div class="memory-info">
+                    <span class="date">Jun 15, 2024</span>
+                    <div class="memory-actions">
+                        <button><i class="fas fa-heart"></i></button>
+                        <button><i class="fas fa-download"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="memory-card">
+                <img src="https://picsum.photos/400/600?random=2" alt="Memory">
+                <div class="memory-info">
+                    <span class="date">Jun 10, 2024</span>
+                    <div class="memory-actions">
+                        <button><i class="fas fa-heart"></i></button>
+                        <button><i class="fas fa-download"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
